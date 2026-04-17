@@ -1,0 +1,139 @@
+# =============================================================================
+# Cross-Platform Build Tool - 服务器配置文件
+# =============================================================================
+
+server:
+  # 服务配置
+  host: "0.0.0.0"
+  port: 5000
+  debug: false
+  
+  # API 配置
+  api:
+    key: "${API_KEY}"  # 生产环境必须设置
+    rate_limit: 100  # 请求频率限制（次/分钟）
+    timeout: 3600  # 构建超时（秒）
+  
+  # 认证
+  auth:
+    enabled: true
+    api_keys:
+      - name: "default"
+        key: "${API_KEY}"
+        permissions: ["build", "download", "status"]
+  
+  # CORS
+  cors:
+    enabled: true
+    origins: ["*"]  # 生产环境应限制为特定域名
+
+# 构建配置
+build:
+  # 并发构建数
+  max_concurrent: 4
+  
+  # 工作目录
+  workspace: "/tmp/builds"
+  
+  # 构建产物存储
+  output_dir: "/app/storage/builds"
+  
+  # 日志
+  log_dir: "/app/storage/logs"
+  
+  # 保留策略
+  retention:
+    days: 30  # 超过30天的构建产物自动清理
+    max_size_gb: 50  # 存储超过50GB时清理旧产物
+
+# 证书配置
+certificates:
+  # 证书目录
+  dir: "/app/storage/certificates"
+  
+  # 权限
+  permissions:
+    directory: "700"
+    files: "600"
+  
+  # 密钥库默认密码（建议使用环境变量覆盖）
+  defaults:
+    android_keystore_pwd: "${ANDROID_KEYSTORE_PWD}"
+    android_key_pwd: "${ANDROID_KEY_PWD}"
+    harmony_keystore_pwd: "${HARMONY_KEYSTORE_PWD}"
+    harmony_key_pwd: "${HARMONY_KEY_PWD}"
+    windows_cert_pwd: "${WINDOWS_CERT_PWD}"
+
+# Redis 配置
+redis:
+  url: "${REDIS_URL:-redis://localhost:6379/0}"
+  max_connections: 10
+
+# Celery 配置
+celery:
+  broker_url: "${REDIS_URL:-redis://localhost:6379/0}"
+  result_backend: "${REDIS_URL:-redis://localhost:6379/0}"
+  task_serializer: "json"
+  result_serializer: "json"
+  accept_content: ["json"]
+  timezone: "Asia/Shanghai"
+  enable_utc: true
+
+# 各平台配置
+platforms:
+  android:
+    enabled: true
+    sdk_root: "${ANDROID_SDK_ROOT}"
+    build_tools_version: "34.0.0"
+    sdk_platform: "android-34"
+    gradle_version: "8.2"
+    default_variant: "release"
+    default_config: "production"
+  
+  harmony:
+    enabled: true
+    node_version: "18"
+    hvigor_version: "3.2.0"
+    sdk_root: "${DEVECO_SDK}"
+    default_format: "hap"
+    default_config: "production"
+  
+  windows:
+    enabled: true
+    sdk_root: "${WINDOWS_SDK}"
+    sdk_version: "10.0.19041.0"
+    default_format: "msix"
+    default_config: "production"
+  
+  ios:
+    enabled: false  # 默认为 false，因为需要 macOS
+    xcode_version: "15.0"
+    default_scheme: null  # 需要手动指定
+    default_config: "app_store"
+
+# Webhook 配置
+webhooks:
+  enabled: true
+  retry:
+    max_attempts: 3
+    backoff_factor: 2  # 重试间隔倍数
+
+# 监控配置
+monitoring:
+  enabled: true
+  metrics_port: 9090
+  
+  # 指标
+  metrics:
+    - build_count
+    - build_duration
+    - build_success_rate
+    - platform_distribution
+
+# 日志配置
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: "/app/storage/logs/app.log"
+  max_bytes: 10485760  # 10MB
+  backup_count: 5

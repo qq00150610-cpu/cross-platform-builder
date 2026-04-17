@@ -1,0 +1,84 @@
+# =============================================================================
+# Cross-Platform Build Tool - Docker Compose 配置
+# =============================================================================
+
+version: '3.8'
+
+services:
+  # 主构建服务
+  builder:
+    build:
+      context: ..
+      dockerfile: scripts/docker/Dockerfile
+    container_name: cross-platform-builder
+    ports:
+      - "5000:5000"
+    volumes:
+      # 配置目录（只读）
+      - ../config:/app/config:ro
+      # 项目代码
+      - ../projects:/projects
+      # 构建产物
+      - builder-builds:/app/storage/builds
+      # 证书（只读）
+      - builder-certs:/app/storage/certificates:ro
+      # 日志
+      - builder-logs:/app/storage/logs
+    environment:
+      - FLASK_ENV=production
+      - API_KEY=${API_KEY:-change-me-in-production}
+      - REDIS_URL=redis://redis:6379/0
+      # Android
+      - ANDROID_SDK_ROOT=/opt/android-sdk
+      - ANDROID_HOME=/opt/android-sdk
+      # Java
+      - JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+      # Gradle
+      - GRADLE_HOME=/opt/gradle
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  # Redis（任务队列）
+  redis:
+    image: redis:7-alpine
+    container_name: build-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Nginx（反向代理）
+  nginx:
+    image: nginx:alpine
+    container_name: build-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - nginx-logs:/var/log/nginx
+    depends_on:
+      - builder
+    restart: unless-stopped
+    profiles:
+      - production
+
+volumes:
+  builder-builds:
+  builder-certs:
+  builder-logs:
+  redis-data:
+  nginx-logs:
+
+networks:
+  default:
+    name: build-network

@@ -1,0 +1,96 @@
+{
+  "platform": "android",
+  "description": "Android 构建和签名配置",
+  
+  "build_tools": {
+    "version": "34.0.0",
+    "sdk_platform": "android-34",
+    "cmdline_tools": "11076708"
+  },
+  
+  "gradle": {
+    "version": "8.2",
+    "wrapper_url": "https://services.gradle.org/distributions/gradle-8.2-bin.zip"
+  },
+  
+  "keystore": {
+    "algorithm": "RSA",
+    "keysize": 2048,
+    "validity_days": 10000
+  },
+  
+  "signing": {
+    "default_config": "production",
+    "configs": {
+      "production": {
+        "name": "生产环境",
+        "keystore_path": "${CERT_DIR}/android/prod.jks",
+        "key_alias": "production-key",
+        "v1_enabled": true,
+        "v2_enabled": true,
+        "v3_enabled": true,
+        "env_prefix": "ANDROID_PROD_"
+      },
+      "staging": {
+        "name": "测试环境",
+        "keystore_path": "${CERT_DIR}/android/staging.jks",
+        "key_alias": "staging-key",
+        "v1_enabled": true,
+        "v2_enabled": true,
+        "v3_enabled": false
+      },
+      "debug": {
+        "name": "调试环境",
+        "keystore_path": "${CERT_DIR}/android/debug.jks",
+        "key_alias": "debug-key",
+        "v1_enabled": true,
+        "v2_enabled": true,
+        "v3_enabled": false
+      }
+    }
+  },
+  
+  "build_variants": {
+    "release": {
+      "minify_enabled": true,
+      "proguard_enabled": true,
+      "shrink_resources": true
+    },
+    "debug": {
+      "minify_enabled": false,
+      "proguard_enabled": false,
+      "debuggable": true
+    }
+  },
+  
+  "output": {
+    "directory": "app/build/outputs",
+    "apk_dir": "apk",
+    "bundle_dir": "bundle",
+    "naming_pattern": {
+      "apk": "{applicationId}_{variant}_{versionName}_{versionCode}_{buildType}_{timestamp}.apk",
+      "bundle": "{applicationId}_{variant}_{versionName}_{versionCode}_{buildType}_{timestamp}.aab"
+    }
+  },
+  
+  "tools": {
+    "apksigner": "${ANDROID_SDK}/build-tools/${BUILD_TOOLS_VERSION}/apksigner",
+    "zipalign": "${ANDROID_SDK}/build-tools/${BUILD_TOOLS_VERSION}/zipalign",
+    "keytool": "${JAVA_HOME}/bin/keytool"
+  },
+  
+  "channels": {
+    "official": "official",
+    "google_play": "google-play",
+    "huawei": "huawei",
+    "xiaomi": "xiaomi",
+    "oppo": "oppo",
+    "vivo": "vivo"
+  },
+  
+  "env_requirements": {
+    "java_home": "${JAVA_HOME}",
+    "android_sdk_root": "${ANDROID_SDK}",
+    "gradle_user_home": "${GRADLE_CACHE}"
+  }
+}

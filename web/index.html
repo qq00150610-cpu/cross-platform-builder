@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>跨平台构建工具</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f8fafc;
+            --bg-card: #ffffff;
+            --text-primary: #0f172a;
+            --text-secondary: #64748b;
+            --border-color: #e2e8f0;
+            --accent: #6366f1;
+            --accent-hover: #4f46e5;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --error: #ef4444;
+        }
+        
+        [data-theme="dark"] {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-card: #1e293b;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --border-color: #334155;
+            --accent: #818cf8;
+            --accent-hover: #6366f1;
+        }
+        
+        body {
+            background-color: var(--bg-secondary);
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+        }
+        
+        .card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+        
+        .card:hover {
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            border: none;
+            cursor: pointer;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(99, 102, 241, 0.3);
+        }
+        
+        .btn-secondary {
+            background-color: var(--bg-card);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .btn-secondary:hover {
+            background-color: var(--bg-secondary);
+            border-color: var(--accent);
+        }
+        
+        .nav-item {
+            padding: 12px 16px;
+            border-radius: 8px;
+            color: var(--text-secondary);
+            transition: all 0.2s ease;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .nav-item:hover, .nav-item.active {
+            background-color: var(--accent);
+            color: white;
+        }
+        
+        .nav-item.active {
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%);
+        }
+        
+        .platform-card {
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .platform-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--accent);
+        }
+        
+        .platform-card.selected {
+            border: 2px solid var(--accent);
+            box-shadow: 0 8px 30px rgba(99, 102, 241, 0.2);
+        }
+        
+        .drop-zone {
+            border: 2px dashed var(--border-color);
+            border-radius: 16px;
+            padding: 48px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .drop-zone:hover, .drop-zone.drag-over {
+            border-color: var(--accent);
+            background-color: rgba(99, 102, 241, 0.05);
+        }
+        
+        .progress-bar {
+            height: 8px;
+            background-color: var(--border-color);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent) 0%, var(--accent-hover) 100%);
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+        
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .status-success { background-color: #dcfce7; color: #166534; }
+        .status-failed { background-color: #fee2e2; color: #991b1b; }
+        .status-pending { background-color: #fef3c7; color: #92400e; }
+        .status-running { background-color: #dbeafe; color: #1e40af; }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background-color: var(--bg-card);
+            border-radius: 16px;
+            padding: 32px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            padding: 16px 24px;
+            border-radius: 8px;
+            color: white;
+            font-weight: 500;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 2000;
+        }
+        
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+        
+        .toast-success { background-color: var(--success); }
+        .toast-error { background-color: var(--error); }
+        .toast-warning { background-color: var(--warning); }
+        
+        .input-field {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            font-size: 14px;
+            transition: all 0.2s ease;
+        }
+        
+        .input-field:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+        
+        .label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-secondary);
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        .sidebar {
+            width: 260px;
+            background-color: var(--bg-card);
+            border-right: 1px solid var(--border-color);
+            min-height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+        }
+        
+        .main-content {
+            margin-left: 260px;
+            padding: 32px;
+            min-height: 100vh;
+        }
+        
+        .logo {
+            padding: 24px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .nav-section {
+            padding: 16px;
+        }
+        
+        .nav-title {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+        }
+        
+        .table-container {
+            overflow-x: auto;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th, td {
+            padding: 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        th {
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+        
+        .build-log {
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 16px;
+            font-family: monospace;
+            font-size: 13px;
+            max-height: 400px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+        
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                z-index: 100;
+            }
+            
+            .sidebar.open {
+                transform: translateX(0);
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 侧边栏 -->
+    <aside class="sidebar" id="sidebar">
+        <div class="logo">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
+                    <i class="fas fa-cubes text-white text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg">构建工具</h1>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">Cross-Platform Builder</p>
+                </div>
+            </div>
+        </div>
+        
+        <nav class="nav-section">
+            <p class="nav-title">主菜单</p>
+            <div class="nav-item active" onclick="showPage('dashboard')" data-page="dashboard">
+                <i class="fas fa-home w-5"></i>
+                <span>仪表板</span>
+            </div>
+            <div class="nav-item" onclick="showPage('build')" data-page="build">
+                <i class="fas fa-rocket w-5"></i>
+                <span>开始构建</span>
+            </div>
+            <div class="nav-item" onclick="showPage('history')" data-page="history">
+                <i class="fas fa-history w-5"></i>
+                <span>构建历史</span>
+            </div>
+            <div class="nav-item" onclick="showPage('certificates')" data-page="certificates">
+                <i class="fas fa-key w-5"></i>
+                <span>证书管理</span>
+            </div>
+            <div class="nav-item" onclick="showPage('settings')" data-page="settings">
+                <i class="fas fa-cog w-5"></i>
+                <span>设置</span>
+            </div>
+        </nav>
+        
+        <div class="nav-section" style="position: absolute; bottom: 0; width: 100%;">
+            <div class="flex items-center justify-between p-4 border-t border-gray-200 dark:border-gray-700">
+                <button onclick="toggleTheme()" class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800">
+                    <i class="fas fa-moon" id="theme-icon"></i>
+                </button>
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-full bg-indigo-500 flex items-center justify-center text-white text-sm">
+                        A
+                    </div>
+                </div>
+            </div>
+        </div>
+    </aside>
+    
+    <!-- 移动端菜单按钮 -->
+    <button class="md:hidden fixed top-4 left-4 z-50 p-2 bg-white dark:bg-gray-800 rounded-lg shadow-lg" onclick="toggleSidebar()">
+        <i class="fas fa-bars"></i>
+    </button>
+    
+    <!-- 主内容区 -->
+    <main class="main-content">
+        <!-- 仪表板页面 -->
+        <div id="page-dashboard" class="page">
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold mb-2">仪表板</h2>
+                <p class="text-gray-500 dark:text-gray-400">欢迎使用跨平台构建工具</p>
+            </div>
+            
+            <!-- 统计卡片 -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                <div class="card p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 rounded-xl bg-indigo-100 dark:bg-indigo-900/30 flex items-center justify-center">
+                            <i class="fas fa-rocket text-indigo-600 dark:text-indigo-400 text-xl"></i>
+                        </div>
+                        <span class="text-green-500 text-sm font-medium">+12%</span>
+                    </div>
+                    <h3 class="text-3xl font-bold" id="total-builds">0</h3>
+                    <p class="text-gray-500 dark:text-gray-400 text-sm">总构建次数</p>
+                </div>
+                
+                <div class="card p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 rounded-xl bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
+                            <i class="fas fa-check-circle text-green-600 dark:text-green-400 text-xl"></i>
+                        </div>
+                        <span class="text-green-500 text-sm font-medium">+8%</span>
+                    </div>
+                    <h3 class="text-3xl font-bold" id="success-builds">0</h3>
+                    <p class="text-gray-500 dark:text-gray-400 text-sm">成功构建</p>
+                </div>
+                
+                <div class="card p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 rounded-xl bg-yellow-100 dark:bg-yellow-900/30 flex items-center justify-center">
+                            <i class="fas fa-clock text-yellow-600 dark:text-yellow-400 text-xl"></i>
+                        </div>
+                    </div>
+                    <h3 class="text-3xl font-bold" id="pending-builds">0</h3>
+                    <p class="text-gray-500 dark:text-gray-400 text-sm">等待构建</p>
+                </div>
+                
+                <div class="card p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 rounded-xl bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center">
+                            <i class="fas fa-key text-purple-600 dark:text-purple-400 text-xl"></i>
+                        </div>
+                    </div>
+                    <h3 class="text-3xl font-bold" id="total-certs">0</h3>
+                    <p class="text-gray-500 dark:text-gray-400 text-sm">证书数量</p>
+                </div>
+            </div>
+            
+            <!-- 快速操作 -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                <div class="card p-6">
+                    <h3 class="text-lg font-semibold mb-4">快速开始</h3>
+                    <div class="grid grid-cols-2 gap-4">
+                        <button onclick="showPage('build'); selectPlatform('android')" class="p-4 rounded-xl border border-gray-200 dark:border-gray-700 hover:border-indigo-500 transition-all text-center">
+                            <i class="fab fa-android text-3xl text-green-500 mb-2"></i>
+                            <p class="font-medium">Android</p>
+                        </button>
+                        <button onclick="showPage('build'); selectPlatform('ios')" class="p-4 rounded-xl border border-gray-200 dark:border-gray-700 hover:border-indigo-500 transition-all text-center">
+                            <i class="fab fa-apple text-3xl text-gray-700 dark:text-gray-300 mb-2"></i>
+                            <p class="font-medium">iOS</p>
+                        </button>
+                        <button onclick="showPage('build'); selectPlatform('harmony')" class="p-4 rounded-xl border border-gray-200 dark:border-gray-700 hover:border-indigo-500 transition-all text-center">
+                            <i class="fas fa-mobile-alt text-3xl text-blue-500 mb-2"></i>
+                            <p class="font-medium">鸿蒙</p>
+                        </button>
+                        <button onclick="showPage('build'); selectPlatform('windows')" class="p-4 rounded-xl border border-gray-200 dark:border-gray-700 hover:border-indigo-500 transition-all text-center">
+                            <i class="fab fa-windows text-3xl text-blue-600 mb-2"></i>
+                            <p class="font-medium">Windows</p>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="card p-6">
+                    <h3 class="text-lg font-semibold mb-4">最近构建</h3>
+                    <div id="recent-builds" class="space-y-3">
+                        <p class="text-gray-500 dark:text-gray-400 text-sm">暂无构建记录</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 系统状态 -->
+            <div class="card p-6">
+                <h3 class="text-lg font-semibold mb-4">系统状态</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="system-status">
+                    <div class="flex items-center justify-between p-4 bg-green-50 dark:bg-green-900/20 rounded-lg">
+                        <div class="flex items-center gap-3">
+                            <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                            <span>服务器</span>
+                        </div>
+                        <span class="text-green-600 dark:text-green-400 text-sm">在线</span>
+                    </div>
+                    <div class="flex items-center justify-between p-4 bg-green-50 dark:bg-green-900/20 rounded-lg">
+                        <div class="flex items-center gap-3">
+                            <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                            <span>GitHub 连接</span>
+                        </div>
+                        <span class="text-green-600 dark:text-green-400 text-sm" id="github-status">未配置</span>
+                    </div>
+                    <div class="flex items-center justify-between p-4 bg-green-50 dark:bg-green-900/20 rounded-lg">
+                        <div class="flex items-center gap-3">
+                            <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                            <span>存储服务</span>
+                        </div>
+                        <span class="text-green-600 dark:text-green-400 text-sm">正常</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 构建页面 -->
+        <div id="page-build" class="page hidden">
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold mb-2">开始构建</h2>
+                <p class="text-gray-500 dark:text-gray-400">选择平台并上传项目源码</p>
+            </div>
+            
+            <!-- 平台选择 -->
+            <div class="card p-6 mb-6">
+                <h3 class="text-lg font-semibold mb-4">选择平台</h3>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="platform-card card p-6 text-center" onclick="selectPlatform('android')" data-platform="android">
+                        <i class="fab fa-android text-4xl text-green-500 mb-3"></i>
+                        <p class="font-semibold">Android</p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">APK / AAB</p>
+                    </div>
+                    <div class="platform-card card p-6 text-center" onclick="selectPlatform('ios')" data-platform="ios">
+                        <i class="fab fa-apple text-4xl text-gray-700 dark:text-gray-300 mb-3"></i>
+                        <p class="font-semibold">iOS</p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">IPA</p>
+                    </div>
+                    <div class="platform-card card p-6 text-center" onclick="selectPlatform('harmony')" data-platform="harmony">
+                        <i class="fas fa-mobile-alt text-4xl text-blue-500 mb-3"></i>
+                        <p class="font-semibold">鸿蒙</p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">HAP / APP</p>
+                    </div>
+                    <div class="platform-card card p-6 text-center" onclick="selectPlatform('windows')" data-platform="windows">
+                        <i class="fab fa-windows text-4xl text-blue-600 mb-3"></i>
+                        <p class="font-semibold">Windows</p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">MSIX / EXE</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 源码上传 -->
+            <div class="card p-6 mb-6">
+                <h3 class="text-lg font-semibold mb-4">上传源码</h3>
+                <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+                    <input type="file" id="file-input" class="hidden" onchange="handleFileSelect(event)" accept=".zip,.tar.gz">
+                    <i class="fas fa-cloud-upload-alt text-4xl text-indigo-500 mb-4"></i>
+                    <p class="text-lg font-medium mb-2">拖拽文件到此处或点击上传</p>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">支持 ZIP、TAR.GZ 格式，最大 500MB</p>
+                </div>
+                <div id="file-preview" class="mt-4 hidden">
+                    <div class="flex items-center justify-between p-4 bg-indigo-50 dark:bg-indigo-900/20 rounded-lg">
+                        <div class="flex items-center gap-3">
+                            <i class="fas fa-file-archive text-indigo-500 text-xl"></i>
+                            <div>
+                                <p class="font-medium" id="file-name">file.zip</p>
+                                <p class="text-xs text-gray-500" id="file-size">0 MB</p>
+                            </div>
+                        </div>
+                        <button onclick="removeFile()" class="text-red-500 hover:text-red-600">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 构建配置 -->
+            <div class="card p-6 mb-6">
+                <h3 class="text-lg font-semibold mb-4">构建配置</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="label">构建变体</label>
+                        <select class="input-field" id="build-variant">
+                            <option value="release">Release</option>
+                            <option value="debug">Debug</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="label">输出格式</label>
+                        <select class="input-field" id="output-format">
+                            <option value="apk">APK</option>
+                            <option value="aab">AAB (Android App Bundle)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="label">签名配置</label>
+                        <select class="input-field" id="signing-config">
+                            <option value="">不使用签名</option>
+                            <option value="production">生产环境</option>
+                            <option value="development">开发环境</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="label">构建方式</label>
+                        <select class="input-field" id="build-method">
+                            <option value="local">本地构建</option>
+                            <option value="github">GitHub Actions</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- iOS 专用配置 -->
+            <div class="card p-6 mb-6 hidden" id="ios-config">
+                <h3 class="text-lg font-semibold mb-4">iOS 构建选项</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="label">Scheme 名称</label>
+                        <input type="text" class="input-field" id="ios-scheme" placeholder="输入 Xcode scheme 名称">
+                    </div>
+                    <div>
+                        <label class="label">证书类型</label>
+                        <select class="input-field" id="ios-cert-type">
+                            <option value="app-store">App Store</option>
+                            <option value="ad-hoc">Ad Hoc</option>
+                            <option value="enterprise">Enterprise</option>
+                            <option value="development">Development</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="label">证书文件 (.p12)</label>
+                        <input type="file" class="input-field" accept=".p12">
+                    </div>
+                    <div>
+                        <label class="label">Provisioning Profile (.mobileprovision)</label>
+                        <input type="file" class="input-field" accept=".mobileprovision">
+                    </div>
+                </div>
+            </div>
+            
+            <!-- GitHub Actions 配置 -->
+            <div class="card p-6 mb-6 hidden" id="github-config">
+                <h3 class="text-lg font-semibold mb-4">GitHub Actions 配置</h3>
+                <div class="grid grid-cols-1 gap-6">
+                    <div>
+                        <label class="label">GitHub 仓库</label>
+                        <input type="text" class="input-field" id="github-repo" placeholder="owner/repository">
+                    </div>
+                    <div>
+                        <label class="label">分支</label>
+                        <input type="text" class="input-field" id="github-branch" value="main" placeholder="main">
+                    </div>
+                </div>
+                <div class="mt-4 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+                    <div class="flex items-start gap-3">
+                        <i class="fas fa-info-circle text-blue-500 mt-1"></i>
+                        <div>
+                            <p class="font-medium text-blue-700 dark:text-blue-300">使用提示</p>
+                            <p class="text-sm text-blue-600 dark:text-blue-400 mt-1">
+                                使用 GitHub Actions 构建需要先将项目推送到 GitHub。
+                                确保仓库中包含 <code>.github/workflows/ios-build.yml</code> 工作流文件。
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex gap-4">
+                <button onclick="startBuild()" class="btn-primary flex items-center gap-2">
+                    <i class="fas fa-play"></i>
+                    开始构建
+                </button>
+                <button class="btn-secondary">保存配置</button>
+            </div>
+        </div>
+        
+        <!-- 构建历史页面 -->
+        <div id="page-history" class="page hidden">
+            <div class="mb-8 flex items-center justify-between">
+                <div>
+                    <h2 class="text-2xl font-bold mb-2">构建历史</h2>
+                    <p class="text-gray-500 dark:text-gray-400">查看所有构建记录</p>
+                </div>
+                <div class="flex gap-2">
+                    <button class="btn-secondary" onclick="refreshHistory()">
+                        <i class="fas fa-sync-alt mr-2"></i>刷新
+                    </button>
+                </div>
+            </div>
+            
+            <!-- 筛选器 -->
+            <div class="card p-4 mb-6 flex flex-wrap gap-4 items-center">
+                <div class="flex items-center gap-2">
+                    <label class="text-sm text-gray-500">平台:</label>
+                    <select class="input-field py-2" style="width: auto;" id="filter-platform">
+                        <option value="">全部</option>
+                        <option value="android">Android</option>
+                        <option value="ios">iOS</option>
+                        <option value="harmony">鸿蒙</option>
+                        <option value="windows">Windows</option>
+                    </select>
+                </div>
+                <div class="flex items-center gap-2">
+                    <label class="text-sm text-gray-500">状态:</label>
+                    <select class="input-field py-2" style="width: auto;" id="filter-status">
+                        <option value="">全部</option>
+                        <option value="success">成功</option>
+                        <option value="failed">失败</option>
+                        <option value="running">构建中</option>
+                        <option value="pending">等待中</option>
+                    </select>
+                </div>
+                <div class="flex items-center gap-2">
+                    <label class="text-sm text-gray-500">时间:</label>
+                    <select class="input-field py-2" style="width: auto;" id="filter-time">
+                        <option value="7">最近 7 天</option>
+                        <option value="30">最近 30 天</option>
+                        <option value="90">最近 90 天</option>
+                        <option value="all">全部</option>
+                    </select>
+                </div>
+            </div>
+            
+            <!-- 构建列表 -->
+            <div class="card">
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>构建 ID</th>
+                                <th>平台</th>
+                                <th>状态</th>
+                                <th>创建时间</th>
+                                <th>耗时</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="build-history-list">
+                            <tr>
+                                <td colspan="6" class="text-center text-gray-500 py-8">暂无构建记录</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- 分页 -->
+                <div class="flex items-center justify-between p-4 border-t border-gray-200 dark:border-gray-700">
+                    <p class="text-sm text-gray-500">显示 0-0，共 0 条记录</p>
+                    <div class="flex gap-2">
+                        <button class="btn-secondary py-2 px-4" disabled>上一页</button>
+                        <button class="btn-secondary py-2 px-4" disabled>下一页</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 证书管理页面 -->
+        <div id="page-certificates" class="page hidden">
+            <div class="mb-8 flex items-center justify-between">
+                <div>
+                    <h2 class="text-2xl font-bold mb-2">证书管理</h2>
+                    <p class="text-gray-500 dark:text-gray-400">安全管理签名证书</p>
+                </div>
+                <button onclick="showModal('upload-cert-modal')" class="btn-primary flex items-center gap-2">
+                    <i class="fas fa-plus"></i>
+                    上传证书
+                </button>
+            </div>
+            
+            <!-- 证书类型筛选 -->
+            <div class="flex gap-2 mb-6">
+                <button class="px-4 py-2 rounded-lg bg-indigo-500 text-white" onclick="filterCerts('all')">全部</button>
+                <button class="px-4 py-2 rounded-lg bg-gray-100 dark:bg-gray-800" onclick="filterCerts('android')">Android</button>
+                <button class="px-4 py-2 rounded-lg bg-gray-100 dark:bg-gray-800" onclick="filterCerts('ios')">iOS</button>
+                <button class="px-4 py-2 rounded-lg bg-gray-100 dark:bg-gray-800" onclick="filterCerts('harmony')">鸿蒙</button>
+            </div>
+            
+            <!-- 证书列表 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="certificates-list">
+                <div class="card p-6">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="w-12 h-12 rounded-xl bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
+                            <i class="fas fa-key text-green-600 text-xl"></i>
+                        </div>
+                        <span class="status-badge status-success">有效</span>
+                    </div>
+                    <h4 class="font-semibold mb-1">生产环境证书</h4>
+                    <p class="text-sm text-gray-500 dark:text-gray-400 mb-3">Android Keystore</p>
+                    <div class="text-xs text-gray-500 space-y-1">
+                        <p>类型: JKS</p>
+                        <p>有效期: 2025-12-31</p>
+                        <p>创建时间: 2024-01-15</p>
+                    </div>
+                    <div class="flex gap-2 mt-4">
+                        <button class="btn-secondary flex-1 text-sm py-2" onclick="downloadCert('demo')">
+                            <i class="fas fa-download mr-1"></i>下载
+                        </button>
+                        <button class="btn-secondary flex-1 text-sm py-2 text-red-500" onclick="deleteCert('demo')">
+                            <i class="fas fa-trash mr-1"></i>删除
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="card p-6">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="w-12 h-12 rounded-xl bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
+                            <i class="fab fa-apple text-blue-600 text-xl"></i>
+                        </div>
+                        <span class="status-badge status-success">有效</span>
+                    </div>
+                    <h4 class="font-semibold mb-1">iOS 开发证书</h4>
+                    <p class="text-sm text-gray-500 dark:text-gray-400 mb-3">Apple Development</p>
+                    <div class="text-xs text-gray-500 space-y-1">
+                        <p>类型: P12</p>
+                        <p>有效期: 2025-06-30</p>
+                        <p>创建时间: 2024-03-20</p>
+                    </div>
+                    <div class="flex gap-2 mt-4">
+                        <button class="btn-secondary flex-1 text-sm py-2" onclick="downloadCert('demo-ios')">
+                            <i class="fas fa-download mr-1"></i>下载
+                        </button>
+                        <button class="btn-secondary flex-1 text-sm py-2 text-red-500" onclick="deleteCert('demo-ios')">
+                            <i class="fas fa-trash mr-1"></i>删除
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 设置页面 -->
+        <div id="page-settings" class="page hidden">
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold mb-2">设置</h2>
+                <p class="text-gray-500 dark:text-gray-400">配置系统参数和第三方服务</p>
+            </div>
+            
+            <!-- GitHub 配置 -->
+            <div class="card p-6 mb-6">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="text-lg font-semibold">GitHub 集成</h3>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">配置 GitHub Personal Access Token 用于 Actions 构建</p>
+                    </div>
+                    <div class="w-3 h-3 rounded-full" id="github-connected-indicator"></div>
+                </div>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="label">GitHub 用户名</label>
+                        <input type="text" class="input-field" id="github-username" placeholder="your-github-username">
+                    </div>
+                    <div>
+                        <label class="label">Personal Access Token</label>
+                        <div class="relative">
+                            <input type="password" class="input-field pr-12" id="github-token" placeholder="ghp_xxxxxxxxxxxx">
+                            <button onclick="toggleTokenVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400">
+                                <i class="fas fa-eye" id="token-visibility-icon"></i>
+                            </button>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-2">
+                            需要 repo 和 workflow 权限。
+                            <a href="#" onclick="openGitHubTokenGuide()" class="text-indigo-500 hover:underline">如何获取 Token？</a>
+                        </p>
+                    </div>
+                    <button onclick="saveGitHubSettings()" class="btn-primary">
+                        保存并验证连接
+                    </button>
+                </div>
+            </div>
+            
+            <!-- 服务器配置 -->
+            <div class="card p-6 mb-6">
+                <h3 class="text-lg font-semibold mb-4">服务器配置</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="label">服务器地址</label>
+                        <input type="text" class="input-field" id="server-host" value="localhost" placeholder="localhost">
+                    </div>
+                    <div>
+                        <label class="label">端口</label>
+                        <input type="number" class="input-field" id="server-port" value="5000" placeholder="5000">
+                    </div>
+                    <div>
+                        <label class="label">API 密钥</label>
+                        <input type="password" class="input-field" id="api-key" placeholder="输入 API 密钥">
+                    </div>
+                    <div>
+                        <label class="label">存储路径</label>
+                        <input type="text" class="input-field" id="storage-path" value="./storage" placeholder="./storage">
+                    </div>
+                </div>
+                <button onclick="saveServerSettings()" class="btn-primary mt-4">保存配置</button>
+            </div>
+            
+            <!-- 主题设置 -->
+            <div class="card p-6 mb-6">
+                <h3 class="text-lg font-semibold mb-4">界面设置</h3>
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="font-medium">深色模式</p>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">切换界面主题</p>
+                    </div>
+                    <button onclick="toggleTheme()" class="relative w-14 h-7 rounded-full bg-gray-200 dark:bg-indigo-500 transition-colors" id="theme-toggle">
+                        <span class="absolute left-1 top-1 w-5 h-5 rounded-full bg-white shadow transition-transform dark:translate-x-7"></span>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- 安全设置 -->
+            <div class="card p-6">
+                <h3 class="text-lg font-semibold mb-4">安全设置</h3>
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                        <div>
+                            <p class="font-medium">证书加密存储</p>
+                            <p class="text-sm text-gray-500">使用 AES-256 加密敏感文件</p>
+                        </div>
+                        <span class="status-badge status-success">已启用</span>
+                    </div>
+                    <div class="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                        <div>
+                            <p class="font-medium">Token 安全存储</p>
+                            <p class="text-sm text-gray-500">GitHub Token 加密存储在本地</p>
+                        </div>
+                        <span class="status-badge status-success">已启用</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 构建详情模态框 -->
+        <div class="modal" id="build-detail-modal">
+            <div class="modal-content w-full max-w-3xl">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-xl font-bold">构建详情</h3>
+                    <button onclick="closeModal('build-detail-modal')" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                
+                <div id="build-detail-content">
+                    <!-- 动态内容 -->
+                </div>
+            </div>
+        </div>
+        
+        <!-- 上传证书模态框 -->
+        <div class="modal" id="upload-cert-modal">
+            <div class="modal-content">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-xl font-bold">上传证书</h3>
+                    <button onclick="closeModal('upload-cert-modal')" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="label">证书名称</label>
+                        <input type="text" class="input-field" id="cert-name" placeholder="输入证书名称">
+                    </div>
+                    <div>
+                        <label class="label">证书类型</label>
+                        <select class="input-field" id="cert-type">
+                            <option value="android">Android (Keystore)</option>
+                            <option value="ios">iOS (P12 + Provisioning)</option>
+                            <option value="harmony">鸿蒙 (Keystore)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="label">证书文件</label>
+                        <input type="file" class="input-field" id="cert-file">
+                    </div>
+                    <div id="ios-cert-fields" class="hidden">
+                        <div class="mt-4">
+                            <label class="label">Provisioning Profile</label>
+                            <input type="file" class="input-field" id="cert-profile">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="label">证书密码</label>
+                        <input type="password" class="input-field" id="cert-password" placeholder="输入证书密码">
+                    </div>
+                    <button onclick="uploadCertificate()" class="btn-primary w-full mt-4">
+                        上传证书
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- GitHub Token 获取指南 -->
+        <div class="modal" id="github-guide-modal">
+            <div class="modal-content max-w-2xl">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-xl font-bold">获取 GitHub Personal Access Token</h3>
+                    <button onclick="closeModal('github-guide-modal')" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                
+                <div class="space-y-6 text-sm">
+                    <div class="step">
+                        <h4 class="font-semibold text-base mb-2">步骤 1: 访问 GitHub 设置</h4>
+                        <p class="text-gray-600 dark:text-gray-400">登录 GitHub 账号，点击右上角头像，选择 "Settings"。</p>
+                    </div>
+                    
+                    <div class="step">
+                        <h4 class="font-semibold text-base mb-2">步骤 2: 进入 Developer settings</h4>
+                        <p class="text-gray-600 dark:text-gray-400">在左侧菜单底部找到 "Developer settings" 选项。</p>
+                    </div>
+                    
+                    <div class="step">
+                        <h4 class="font-semibold text-base mb-2">步骤 3: 生成新 Token</h4>
+                        <p class="text-gray-600 dark:text-gray-400">选择 "Personal access tokens" → "Tokens (classic)" → 点击 "Generate new token"。</p>
+                    </div>
+                    
+                    <div class="step">
+                        <h4 class="font-semibold text-base mb-2">步骤 4: 配置 Token 权限</h4>
+                        <p class="text-gray-600 dark:text-gray-400 mb-2">勾选以下权限：</p>
+                        <ul class="list-disc list-inside text-gray-600 dark:text-gray-400 space-y-1">
+                            <li><code>repo</code> - 完全控制私有仓库（必选）</li>
+                            <li><code>workflow</code> - 管理 GitHub Actions（必选）</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="step">
+                        <h4 class="font-semibold text-base mb-2">步骤 5: 生成并保存 Token</h4>
+                        <p class="text-gray-600 dark:text-gray-400">设置过期时间，点击 "Generate token"，<strong>立即复制并保存 Token</strong>（关闭页面后将无法再次查看）。</p>
+                    </div>
+                    
+                    <div class="p-4 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg">
+                        <div class="flex items-start gap-3">
+                            <i class="fas fa-exclamation-triangle text-yellow-500 mt-1"></i>
+                            <div>
+                                <p class="font-medium text-yellow-700 dark:text-yellow-300">重要提醒</p>
+                                <p class="text-sm text-yellow-600 dark:text-yellow-400 mt-1">
+                                    不要将 Token 分享给他人或提交到代码仓库！请妥善保管。
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <!-- Toast 通知 -->
+    <div id="toast" class="toast"></div>
+    
+    <script src="js/api.js"></script>
+    <script src="js/components.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

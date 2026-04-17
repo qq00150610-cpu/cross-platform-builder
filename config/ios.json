@@ -1,0 +1,134 @@
+{
+  "platform": "ios",
+  "description": "iOS 构建和签名配置",
+  
+  "build_tools": {
+    "xcode_version": "15.0",
+    "sdk_iphoneos": "17.0",
+    "sdk_iphosimulator": "17.0",
+    "minimum_deployment_target": "13.0"
+  },
+  
+  "signing": {
+    "default_config": "production",
+    "signing_method": "automatic",
+    "configs": {
+      "development": {
+        "name": "开发环境",
+        "code_sign_identity": "Apple Development",
+        "provisioning_profile": "${CERT_DIR}/ios/development.mobileprovision",
+        "team_id": "${APPLE_TEAM_ID}",
+        "description": "真机调试"
+      },
+      "ad_hoc": {
+        "name": "Ad Hoc 测试",
+        "code_sign_identity": "iPhone Distribution",
+        "provisioning_profile": "${CERT_DIR}/ios/ad_hoc.mobileprovision",
+        "team_id": "${APPLE_TEAM_ID}",
+        "description": "指定设备测试分发"
+      },
+      "app_store": {
+        "name": "App Store",
+        "code_sign_identity": "iPhone Distribution",
+        "provisioning_profile": "${CERT_DIR}/ios/app_store.mobileprovision",
+        "team_id": "${APPLE_TEAM_ID}",
+        "description": "App Store 分发"
+      },
+      "enterprise": {
+        "name": "企业分发",
+        "code_sign_identity": "iPhone Distribution",
+        "provisioning_profile": "${CERT_DIR}/ios/enterprise.mobileprovision",
+        "team_id": "${APPLE_TEAM_ID}",
+        "description": "企业内部分发"
+      }
+    }
+  },
+  
+  "build_configurations": {
+    "debug": {
+      "code_sign_style": "Automatic",
+      "debug_symbols": true,
+      "optimization_level": "0"
+    },
+    "release": {
+      "code_sign_style": "Automatic",
+      "debug_symbols": false,
+      "optimization_level": "s",
+      "strip_debug_symbols": true
+    }
+  },
+  
+  "export_options": {
+    "app_store": {
+      "method": "app-store",
+      "signing_style": "automatic",
+      "team_id": "${APPLE_TEAM_ID}"
+    },
+    "ad_hoc": {
+      "method": "ad-hoc",
+      "signing_style": "automatic",
+      "team_id": "${APPLE_TEAM_ID}",
+      "provisioning_devices": "${DEVICES_FILE}"
+    },
+    "enterprise": {
+      "method": "enterprise",
+      "signing_style": "automatic",
+      "team_id": "${APPLE_TEAM_ID}"
+    },
+    "development": {
+      "method": "development",
+      "signing_style": "automatic",
+      "team_id": "${APPLE_TEAM_ID}"
+    }
+  },
+  
+  "output": {
+    "directory": "build/outputs",
+    "archive_dir": "xcarchive",
+    "ipa_dir": "ipa",
+    "naming_pattern": {
+      "archive": "{productName}_{version}_{build}_{timestamp}.xcarchive",
+      "ipa": "{productName}_{version}_{build}_{configuration}_{timestamp}.ipa"
+    }
+  },
+  
+  "tools": {
+    "xcodebuild": "/usr/bin/xcodebuild",
+    "codesign": "/usr/bin/codesign",
+    "security": "/usr/bin/security",
+    "xcrun": "/usr/bin/xcrun"
+  },
+  
+  "schemes": {
+    "auto_detect": true,
+    "default_scheme": null
+  },
+  
+  "platform_restrictions": {
+    "note": "iOS 构建必须在 macOS 环境下进行",
+    "supported_hosts": ["macos"],
+    "alternatives": [
+      "Mac 云服务 (MacStadium)",
+      "CI/CD 服务 (GitHub Actions macOS runner)",
+      "远程 macOS 机器"
+    ]
+  },
+  
+  "certificate_types": {
+    "development": "Apple Development / iOS Development",
+    "distribution": "iOS Distribution / Apple Distribution"
+  },
+  
+  "profile_types": {
+    "app_store": "App Store 分发，无需设备列表",
+    "ad_hoc": "指定设备测试，需要 UDID",
+    "development": "开发调试，需要设备和证书",
+    "enterprise": "企业内部分发"
+  },
+  
+  "env_requirements": {
+    "developer_dir": "${DEVELOPER_DIR}",
+    "code_signing_identity": "${CODE_SIGNING_IDENTITY}",
+    "provisioning_profile": "${PROVISIONING_PROFILE}"
+  }
+}

@@ -1,0 +1,114 @@
+{
+  "platform": "harmony",
+  "description": "鸿蒙 HarmonyOS 构建和签名配置",
+  
+  "build_tools": {
+    "hvigor_version": "3.2.0",
+    "node_version": "18",
+    "npm_version": "9",
+    "sdk_path": "${DEVECO_SDK}"
+  },
+  
+  "signing": {
+    "default_config": "production",
+    "algorithm": "ECC",
+    "sign_algorithm": "SHA256withECDSA",
+    "configs": {
+      "production": {
+        "name": "生产环境",
+        "keystore_path": "${CERT_DIR}/harmony/prod.p12",
+        "profile_path": "${CERT_DIR}/harmony/prod.p7b",
+        "cert_path": "${CERT_DIR}/harmony/prod.cer",
+        "key_alias": "prod-key",
+        "keystore_password": "${HARMONY_PROD_KEYSTORE_PWD}",
+        "key_password": "${HARMONY_PROD_KEY_PWD}"
+      },
+      "debug": {
+        "name": "调试环境",
+        "keystore_path": "${CERT_DIR}/harmony/debug.p12",
+        "profile_path": "${CERT_DIR}/harmony/debug.p7b",
+        "cert_path": "${CERT_DIR}/harmony/debug.cer",
+        "key_alias": "debug-key",
+        "keystore_password": "${HARMONY_DEBUG_KEYSTORE_PWD}",
+        "key_password": "${HARMONY_DEBUG_KEY_PWD}"
+      }
+    }
+  },
+  
+  "build_modes": {
+    "release": {
+      "signing_mode": "localSign",
+      "optimize_enabled": true,
+      "obfuscate_enabled": false
+    },
+    "debug": {
+      "signing_mode": "localSign",
+      "optimize_enabled": false,
+      "obfuscate_enabled": false,
+      "debuggable": true
+    }
+  },
+  
+  "output": {
+    "directory": "build/outputs",
+    "hap_dir": "hap",
+    "app_dir": "app",
+    "naming_pattern": {
+      "hap": "{appName}_{versionName}_{versionCode}_{buildType}_{timestamp}.hap",
+      "app": "{appName}_{versionName}_{versionCode}_{buildType}_{timestamp}.app"
+    }
+  },
+  
+  "tools": {
+    "hvigor": "${DEVECO_SDK}/toolchains/hvigor",
+    "hap_sign_tool": "${DEVECO_SDK}/toolchains/lib/hap-sign-tool.jar",
+    "app_unpacking_tool": "${DEVECO_SDK}/toolchains/lib/app_unpacking_tool.jar"
+  },
+  
+  "package_formats": {
+    "hap": {
+      "description": "鸿蒙应用包",
+      "extension": ".hap",
+      "required_for": ["device_debug", "device_release"]
+    },
+    "app": {
+      "description": "应用市场分发包",
+      "extension": ".app",
+      "required_for": ["appmarket"]
+    }
+  },
+  
+  "device_types": {
+    "default": "default",
+    "phone": "phone",
+    "tablet": "tablet",
+    "tv": "tv",
+    "wearable": "wearable",
+    "car": "car"
+  },
+  
+  "signing_steps": {
+    "generate_keypair": {
+      "command": "generate-keypair",
+      "required_params": ["keyAlias", "keyAlg", "keySize", "keystoreFile", "keystorePwd"]
+    },
+    "generate_app_cert": {
+      "command": "generate-app-cert",
+      "required_params": ["keyAlias", "signAlg", "issuer", "subject", "keystoreFile", "rootCaCertFile"]
+    },
+    "sign_profile": {
+      "command": "sign-profile",
+      "required_params": ["keyAlias", "signAlg", "mode", "profileCertFile", "inFile", "keystoreFile", "outFile", "keyPwd", "keystorePwd"]
+    },
+    "sign_app": {
+      "command": "sign-app",
+      "required_params": ["keyAlias", "signAlg", "mode", "appCertFile", "profileFile", "inFile", "keystoreFile", "outFile", "keyPwd", "keystorePwd"]
+    }
+  },
+  
+  "env_requirements": {
+    "node_home": "${NODE_HOME}",
+    "hvigor_home": "${HVIGOR_HOME}",
+    "java_home": "${JAVA_HOME}"
+  }
+}

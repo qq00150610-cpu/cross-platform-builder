@@ -1,0 +1,155 @@
+# GitHub 集成配置
+#
+# 使用说明：
+# 1. 复制此文件为 github.yaml
+# 2. 填入你的 GitHub 信息
+# 3. Token 需要具有 repo 和 workflow 权限
+#
+# 安全提示：请勿将此文件提交到版本控制系统！
+
+github:
+  # GitHub 用户名
+  username: "your-github-username"
+  
+  # Personal Access Token（建议使用环境变量）
+  # 在服务器上设置为环境变量: export GITHUB_TOKEN=your_token
+  token: "${GITHUB_TOKEN}"
+  
+  # API 请求配置
+  api:
+    base_url: "https://api.github.com"
+    timeout: 30
+    retry_count: 3
+    
+  # 仓库默认配置
+  defaults:
+    # 默认分支
+    branch: "main"
+    
+    # 默认 workflow
+    workflow: "ios-build.yml"
+    
+    # 默认 Xcode scheme
+    scheme: "YourApp"
+    
+    # 默认构建配置
+    configuration: "Release"
+    
+    # 默认导出方式
+    export_method: "app-store"
+
+# iOS 构建配置
+ios_build:
+  # 证书信息（可选，支持通过 API 上传）
+  certificate:
+    # 证书文件路径
+    file_path: ""
+    
+    # 证书密码（建议使用环境变量）
+    password: "${IOS_CERTIFICATE_PASSWORD}"
+    
+    # 证书类型
+    type: "p12"
+    
+  # Provisioning Profile
+  provisioning_profile:
+    # Profile 文件路径
+    file_path: ""
+    
+    # Profile 名称
+    name: "${PROVISIONING_PROFILE_NAME}"
+    
+  # Xcode 配置
+  xcode:
+    # Xcode 版本 (latest, 15.0, 14.3 等)
+    version: "latest"
+    
+    # 自动管理签名（仅适用于简单项目）
+    auto_signing: false
+    
+  # 构建产物配置
+  artifacts:
+    # 保存天数
+    retention_days: 7
+    
+    # 包含 archive
+    include_archive: true
+
+# 自动触发配置
+auto_trigger:
+  # 启用自动触发
+  enabled: false
+  
+  # 触发条件
+  triggers:
+    # push 到指定分支时触发
+    push:
+      branches:
+        - "main"
+        - "develop"
+        
+    # PR 相关事件
+    pull_request:
+      branches:
+        - "main"
+        
+  # 忽略的文件变更
+  ignore_paths:
+    - "**.md"
+    - "docs/**"
+    - ".github/**"
+
+# 通知配置
+notifications:
+  # 构建完成时发送通知
+  enabled: false
+  
+  # 通知方式
+  channels:
+    # 邮件通知
+    email:
+      enabled: false
+      recipients: []
+      
+    # Webhook 通知
+    webhook:
+      enabled: false
+      url: ""
+      
+    # Slack 通知
+    slack:
+      enabled: false
+      webhook_url: ""
+
+# 高级配置
+advanced:
+  # macOS runner 配置
+  runner:
+    # macOS 版本
+    version: "macos-latest"
+    
+    # 超时时间（分钟）
+    timeout_minutes: 60
+    
+  # 缓存配置
+  cache:
+    # 启用构建缓存
+    enabled: true
+    
+    # CocoaPods 缓存
+    cocoapods:
+      enabled: true
+      key: "cocoapods-${{ hashFiles('**/Podfile.lock') }}"
+      
+    # Swift Package 缓存
+    swift_packages:
+      enabled: true
+      key: "spm-${{ hashFiles('**/Package.resolved') }}"
+      
+  # 并发控制
+  concurrency:
+    # 同一项目最多并发数
+    max_concurrent: 1
+    
+    # 取消正在排队的构建
+    cancel_in_progress: true
